@@ -1,0 +1,643 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+<meta name="robots" content="noindex, nofollow">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Experience op maat</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Open+Sans:wght@300;400;600&display=swap" rel="stylesheet">
+<style>
+  /* Colours measured from Tijn's own design (mindmap, 2000 x 1414). */
+  :root {
+    --bg: #F4F4F4;
+    --ink: #000000;
+    --center: #E40054;
+    --topic: #FFAA7A;
+    --bubble: #FFFFFF;
+    --blue: #586BC2;
+    --on-color: #FFFFFF;
+    --dt-blue-2: #8794D6;
+    --dt-orange-2: #FFD2B5;
+    --font: "Open Sans", Arial, sans-serif;
+  }
+  html, body { margin: 0; background: var(--bg); overflow-x: clip; }
+  .map { display: block; width: 100%; max-width: 2000px; height: auto; margin: 0 auto; }
+  .map text { font-family: var(--font); }
+  .line { stroke: var(--blue); stroke-width: 1.6; fill: none; }
+  .center { fill: var(--center); stroke: var(--ink); stroke-width: 1.6; }
+  .topic { fill: var(--topic); stroke: var(--ink); stroke-width: 1.6; }
+  .bubble { fill: var(--bubble); }
+  .t-title { fill: var(--ink); font-size: 104px; font-weight: 400; }
+  .t-sub { fill: var(--ink); font-size: 50px; font-weight: 400; }
+  .t-center { fill: var(--on-color); font-size: 47px; font-weight: 400; }
+  .t-topic { fill: var(--on-color); font-size: 30px; font-weight: 600; }
+  .t-item { fill: var(--blue); font-size: 30px; font-weight: 400; }
+  .node-link { cursor: pointer; }
+  .node-link:hover .bubble, .node-link:focus-visible .bubble { stroke: var(--blue); stroke-width: 3; }
+  .node-link:focus { outline: none; }
+
+  /* Detail page for a bubble */
+  .page { max-width: 1400px; margin: 0 auto; padding: 32px 24px 64px; font-family: var(--font); color: var(--ink); }
+  .page[hidden], .map[hidden] { display: none; }
+  .back { display: inline-block; color: var(--blue); font-weight: 600; text-decoration: underline; text-underline-offset: 3px; padding: 6px 0; }
+  .back:focus-visible { outline: 2px solid var(--blue); outline-offset: 3px; }
+  .page h1 { font-weight: 400; font-size: 40px; letter-spacing: 0.06em; text-transform: uppercase; margin: 16px 0 4px; }
+  .page .source { color: var(--blue); margin: 0 0 24px; }
+  .sheet-wrap { overflow-x: auto; background: #FFFFFF; padding: 16px; }
+  .xv { border-collapse: collapse; table-layout: fixed; font-family: Calibri, Carlito, Arial, sans-serif; }
+  .xv td { padding: 2px 6px; overflow: visible; }
+  .error { color: var(--center); }
+  .page h2 { font-weight: 600; font-size: 24px; margin: 40px 0 12px; }
+  .page h3 { font-weight: 600; font-size: 18px; margin: 0 0 8px; }
+  .page p, .page li, .page td, .page th { font-size: 16px; line-height: 1.6; }
+  .box { background: var(--bubble); border-radius: 24px; padding: 20px 24px; margin-bottom: 16px; max-width: 900px; }
+  .box p { margin: 0 0 8px; }
+  .box ul { margin: 8px 0 0; padding-left: 20px; }
+  .quote { margin: 0; max-width: 75ch; }
+  .label { display: inline-block; color: var(--on-color); background: var(--topic); border: 1px solid var(--ink); border-radius: 999px; padding: 2px 12px; font-weight: 600; font-size: 14px; margin-bottom: 8px; }
+  .open { color: var(--blue); font-style: italic; }
+  .tbl-wrap { overflow-x: auto; background: var(--bubble); border-radius: 24px; padding: 8px 16px; }
+  .kpi { border-collapse: collapse; width: 100%; min-width: 900px; }
+  .kpi th { text-align: left; font-weight: 600; color: var(--blue); border-bottom: 2px solid var(--blue); padding: 10px 12px 8px 0; }
+  .kpi td { border-bottom: 1px solid var(--bg); padding: 10px 12px 10px 0; vertical-align: top; }
+  .kpi tr.group td { font-weight: 600; padding-top: 18px; border-bottom: 1px solid var(--blue); }
+  .notes li { margin-bottom: 6px; }
+
+  /* Doelen as an organogram, top to bottom, in the colours of the mindmap */
+  .org { display: flex; flex-direction: column; align-items: center; margin-top: 24px; }
+  .org-node { width: 100%; max-width: 780px; border-radius: 28px; padding: 22px 32px 24px; text-align: center; background: var(--bubble); }
+  .org-node h2 { margin: 0 0 10px; font-size: 17px; font-weight: 600; letter-spacing: 0.12em; text-transform: uppercase; color: var(--blue); }
+  .org-node p { margin: 0 auto; max-width: 62ch; font-size: 17px; line-height: 1.6; }
+  .org-node.top { background: var(--center); border: 1.6px solid var(--ink); color: var(--on-color); }
+  .org-node.top h2 { color: var(--on-color); }
+  .org-line { width: 2px; height: 36px; background: var(--blue); flex: none; }
+  .org-children { position: relative; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 24px; width: 100%; padding-top: 36px; align-items: stretch; }
+  .org-children::before { content: ""; position: absolute; top: 0; height: 2px; background: var(--blue); left: calc((100% - 48px) / 6); right: calc((100% - 48px) / 6); }
+  .sub { position: relative; display: flex; flex-direction: column; background: var(--bubble); border: 1.6px solid var(--ink); border-radius: 28px; overflow: hidden; }
+  .sub::before { content: ""; position: absolute; top: -38px; left: 50%; width: 2px; height: 36px; background: var(--blue); transform: translateX(-50%); }
+  .sub { overflow: visible; }
+  .sub-head { background: var(--topic); border-bottom: 1.6px solid var(--ink); border-radius: 27px 27px 0 0; padding: 16px 24px; text-align: center; color: var(--on-color); }
+  .sub-head span { display: block; font-size: 14px; font-weight: 600; letter-spacing: 0.12em; text-transform: uppercase; }
+  .sub-head h3 { margin: 2px 0 0; font-size: 24px; font-weight: 600; color: var(--on-color); }
+  .sub-body { padding: 18px 24px 22px; }
+  .sub-body p { margin: 0 0 12px; font-size: 16px; line-height: 1.6; }
+  .sub-body ul { margin: 0; padding: 12px 0 0 18px; border-top: 1px solid var(--bg); }
+  .sub-body li { margin-bottom: 6px; color: var(--blue); }
+  .sub-body li span { color: var(--ink); }
+  .tested { width: 100%; margin-top: 56px; }
+  .tested h2 { text-align: center; font-size: 17px; font-weight: 600; letter-spacing: 0.12em; text-transform: uppercase; color: var(--blue); margin: 0 0 16px; }
+  .tested-row { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px; }
+  .exp { background: var(--bubble); border-radius: 999px; padding: 16px 20px; text-align: center; }
+  .exp b { display: block; font-weight: 600; }
+  .exp span { color: var(--blue); font-size: 15px; }
+  .exp.test { border: 1.6px solid var(--topic); }
+  /* Fasering: Design Thinking phases as arrows, plus the prototype-test loop */
+  .dt { display: flex; margin: 32px 0 0; filter: drop-shadow(0 0 0 transparent); }
+  .dt-phase { flex: 1 1 0; min-width: 0; display: flex; flex-direction: column; }
+  .dt-arrow { height: 120px; display: grid; place-items: center; text-align: center; padding: 0 34px 0 44px; color: var(--on-color);
+    clip-path: polygon(0 0, calc(100% - 28px) 0, 100% 50%, calc(100% - 28px) 100%, 0 100%, 28px 50%); margin-right: -20px; }
+  .dt-phase:first-child .dt-arrow { clip-path: polygon(0 0, calc(100% - 28px) 0, 100% 50%, calc(100% - 28px) 100%, 0 100%); padding-left: 20px; }
+  .dt-arrow b { display: block; font-size: 20px; font-weight: 600; letter-spacing: 0.04em; }
+  .dt-arrow span { display: block; font-size: 14px; margin-top: 4px; }
+  .dt-1 .dt-arrow { background: var(--blue); }
+  .dt-2 .dt-arrow { background: var(--dt-blue-2); }
+  .dt-3 .dt-arrow { background: var(--dt-orange-2); color: var(--ink); }
+  .dt-4 .dt-arrow { background: var(--topic); color: var(--ink); }
+  .dt-5 .dt-arrow { background: var(--center); }
+  .dt-text { padding: 16px 20px 0 8px; font-size: 15px; line-height: 1.55; }
+  .loop-title { margin: 56px 0 4px; font-size: 17px; font-weight: 600; letter-spacing: 0.12em; text-transform: uppercase; color: var(--blue); }
+  .loop-svg { display: block; width: 100%; max-width: 1100px; height: auto; margin: 16px auto 0; background: var(--bubble); border-radius: 28px; }
+  .loop-svg text { font-family: var(--font); }
+  .loop-list { display: none; list-style: none; margin: 16px 0 0; padding: 0; }
+  .loop-list li { background: var(--bubble); border-radius: 20px; padding: 12px 16px; margin-bottom: 8px; border-left: 0; }
+  .loop-list li b { display: block; }
+  .loop-list li.p b { color: var(--ink); }
+  .loop-list li.t b { color: var(--center); }
+  .loop-list li.g { background: transparent; color: var(--blue); padding: 0 16px 8px; font-style: italic; }
+  @media (max-width: 900px) {
+    .dt { flex-direction: column; }
+    .dt-phase { flex: none; }
+    .dt-arrow, .dt-phase:first-child .dt-arrow { height: auto; padding: 18px 20px 34px; margin: 0 0 -16px; clip-path: polygon(0 0, 100% 0, 100% calc(100% - 18px), 50% 100%, 0 calc(100% - 18px)); }
+    .dt-text { padding: 26px 8px 16px; }
+    .loop-svg { display: none; }
+    .loop-list { display: block; }
+  }
+
+  /* Go-no go moments as a top-to-bottom sequence */
+  .rule-box { max-width: 900px; margin: 24px auto 8px; background: var(--bubble); border-radius: 28px; padding: 20px 28px; }
+  .rule-box h2 { margin: 0 0 8px; font-size: 17px; font-weight: 600; letter-spacing: 0.12em; text-transform: uppercase; color: var(--blue); }
+  .rule-box p { margin: 0 0 8px; }
+  .steps { list-style: none; margin: 32px auto 0; padding: 0; max-width: 900px; position: relative; }
+  .steps::before { content: ""; position: absolute; left: 31px; top: 32px; bottom: 32px; width: 2px; background: var(--blue); }
+  .step { position: relative; display: grid; grid-template-columns: 64px minmax(0, 1fr); gap: 20px; margin-bottom: 28px; }
+  .step-nr { position: relative; z-index: 1; width: 64px; height: 64px; border-radius: 50%; background: var(--topic); border: 1.6px solid var(--ink); color: var(--on-color); display: grid; place-items: center; font-size: 24px; font-weight: 600; }
+  .step-nr.last { background: var(--center); }
+  .step-card { background: var(--bubble); border-radius: 28px; padding: 18px 24px 20px; }
+  .step-card h3 { margin: 0; font-size: 20px; font-weight: 600; }
+  .step-card .when { color: var(--blue); font-weight: 600; margin: 2px 0 12px; }
+  .step-card dl { margin: 0; display: grid; grid-template-columns: 170px minmax(0, 1fr); gap: 8px 16px; }
+  .step-card dt { color: var(--blue); }
+  .step-card dd { margin: 0; }
+  .chip { display: inline-block; margin-top: 12px; padding: 3px 14px; border-radius: 999px; font-size: 14px; font-weight: 600; border: 1.6px solid var(--ink); }
+  .chip.done { background: var(--bubble); }
+  .chip.missed { background: var(--center); color: var(--on-color); }
+  .chip.planned { background: var(--bg); }
+  @media (max-width: 640px) {
+    .step-card dl { grid-template-columns: minmax(0, 1fr); gap: 2px; }
+    .step-card dd { margin-bottom: 8px; }
+  }
+  @media (max-width: 900px) {
+    .org-children { grid-template-columns: minmax(0, 1fr); gap: 36px; }
+    .org-children::before { display: none; }
+    .tested-row { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .exp { border-radius: 24px; }
+  }
+  @media (max-width: 520px) {
+    .org-node { padding: 18px 20px; }
+    .tested-row { grid-template-columns: minmax(0, 1fr); }
+  }
+</style>
+</head>
+<body>
+<svg class="map" id="map" viewBox="0 0 2000 1414" aria-labelledby="map-title map-desc" xmlns="http://www.w3.org/2000/svg">
+  <title id="map-title">Experience op maat, Tijn Verhagen</title>
+  <desc id="map-desc">Mindmap met in het midden Managen en organiseren. Doelen en KPI's: nulmetingen, doelen, KPI's, go-no go momenten. Risico's: overzicht, voorbeelden, skills. Taken: risico's, deadlines, takenlijst. Financien: aanleiding en bronnen, veranderingen, kosten en baten, urenanalyse. Fasering en planning: fasering, risico's, gedetailleerde planning, personen en taken.</desc>
+
+  <rect width="2000" height="1414" fill="var(--bg)"/>
+  <image href="img/han-logo.png" x="80" y="72" width="205" height="140"><title>HAN University of Applied Sciences</title></image>
+
+  <text class="t-title" x="435" y="161" textLength="1127" lengthAdjust="spacing">EXPERIENCE OP MAAT</text>
+  <text class="t-sub" x="817" y="222" textLength="398" lengthAdjust="spacing">TIJN VERHAGEN</text>
+
+  <!-- Lines from the centre to the five topics -->
+  <line class="line" x1="813" y1="569" x2="474" y2="535"/>
+  <line class="line" x1="1250" y1="543" x2="1505" y2="488"/>
+  <line class="line" x1="1232" y1="690" x2="1555" y2="850"/>
+  <line class="line" x1="1060" y1="812" x2="1080" y2="982"/>
+  <line class="line" x1="853" y1="722" x2="477" y2="993"/>
+
+  <!-- Lines from each topic to its items -->
+  <line class="line" x1="378" y1="422" x2="379" y2="399"/>
+  <line class="line" x1="272" y1="497" x2="235" y2="486"/>
+  <line class="line" x1="315" y1="612" x2="304" y2="629"/>
+  <line class="line" x1="457" y1="584" x2="497" y2="612"/>
+  <line class="line" x1="1663" y1="391" x2="1693" y2="356"/>
+  <line class="line" x1="1698" y1="470" x2="1744" y2="472"/>
+  <line class="line" x1="1663" y1="544" x2="1695" y2="583"/>
+  <line class="line" x1="1724" y1="900" x2="1776" y2="889"/>
+  <line class="line" x1="1713" y1="970" x2="1775" y2="1006"/>
+  <line class="line" x1="1640" y1="1020" x2="1643" y2="1050"/>
+  <line class="line" x1="983" y1="1104" x2="948" y2="1108"/>
+  <line class="line" x1="1204" y1="1110" x2="1230" y2="1115"/>
+  <line class="line" x1="1045" y1="1195" x2="1026" y2="1236"/>
+  <line class="line" x1="1162" y1="1183" x2="1203" y2="1237"/>
+  <line class="line" x1="284" y1="1042" x2="244" y2="1036"/>
+  <line class="line" x1="497" y1="1055" x2="535" y2="1064"/>
+  <line class="line" x1="325" y1="1142" x2="292" y2="1183"/>
+  <line class="line" x1="446" y1="1149" x2="475" y2="1197"/>
+
+  <!-- Item bubbles -->
+  <a href="#nulmetingen" class="node-link" aria-label="Nulmetingen openen">
+    <ellipse class="bubble" cx="384" cy="327" rx="113" ry="72"/>
+    <text class="t-item" text-anchor="middle" x="384" y="338">Nulmetingen</text>
+  </a>
+  <a href="#doelen" class="node-link" aria-label="Doelen openen">
+    <ellipse class="bubble" cx="168" cy="466" rx="70" ry="64"/>
+    <text class="t-item" text-anchor="middle" x="168" y="477">Doelen</text>
+  </a>
+  <a href="#kpis" class="node-link" aria-label="KPI's openen">
+    <ellipse class="bubble" cx="262" cy="693" rx="100" ry="70"/>
+    <text class="t-item" text-anchor="middle" x="262" y="704">KPI’s</text>
+  </a>
+  <a href="#gonogo" class="node-link" aria-label="Go-no go momenten openen">
+    <ellipse class="bubble" cx="566" cy="661" rx="98" ry="66"/>
+    <text class="t-item" text-anchor="middle" x="566" y="652">Go-no go</text>
+    <text class="t-item" text-anchor="middle" x="566" y="691">momenten</text>
+  </a>
+  <ellipse class="bubble" cx="1742" cy="295" rx="95" ry="71"/>
+  <ellipse class="bubble" cx="1864" cy="477" rx="120" ry="71"/>
+  <ellipse class="bubble" cx="1740" cy="640" rx="71" ry="71"/>
+  <ellipse class="bubble" cx="1851" cy="875" rx="77" ry="70"/>
+  <ellipse class="bubble" cx="1849" cy="1050" rx="95" ry="70"/>
+  <ellipse class="bubble" cx="1651" cy="1110" rx="95" ry="60"/>
+  <ellipse class="bubble" cx="847" cy="1120" rx="102" ry="86"/>
+  <ellipse class="bubble" cx="1356" cy="1136" rx="132" ry="71"/>
+  <ellipse class="bubble" cx="995" cy="1302" rx="82" ry="70"/>
+  <ellipse class="bubble" cx="1251" cy="1302" rx="112" ry="71"/>
+  <a href="#fasering" class="node-link" aria-label="Fasering openen">
+    <ellipse class="bubble" cx="162" cy="1026" rx="81" ry="76"/>
+    <text class="t-item" text-anchor="middle" x="162" y="1037">Fasering</text>
+  </a>
+  <ellipse class="bubble" cx="607" cy="1081" rx="74" ry="62"/>
+  <ellipse class="bubble" cx="229" cy="1266" rx="134" ry="93"/>
+  <ellipse class="bubble" cx="517" cy="1266" rx="93" ry="76"/>
+
+  <!-- Centre and topics -->
+  <circle class="center" cx="1033" cy="591" r="221"/>
+  <circle class="topic" cx="371" cy="525" r="103"/>
+  <circle class="topic" cx="1601" cy="467" r="97"/>
+  <circle class="topic" cx="1626" cy="920" r="100"/>
+  <circle class="topic" cx="1094" cy="1093" r="112"/>
+  <circle class="topic" cx="391" cy="1056" r="107"/>
+
+  <text class="t-center" x="897" y="581" textLength="273" lengthAdjust="spacing">MANAGEN &amp;</text>
+  <text class="t-center" x="873" y="636" textLength="323" lengthAdjust="spacing">ORGANISEREN</text>
+
+  <text class="t-topic" text-anchor="middle" x="371" y="516">Doelen en</text>
+  <text class="t-topic" text-anchor="middle" x="371" y="556">KPI’s</text>
+  <text class="t-topic" text-anchor="middle" x="1601" y="478">Risico’s</text>
+  <text class="t-topic" text-anchor="middle" x="1626" y="931">Taken</text>
+  <text class="t-topic" text-anchor="middle" x="1094" y="1104">Financien</text>
+  <text class="t-topic" text-anchor="middle" x="391" y="1028">Fasering</text>
+  <text class="t-topic" text-anchor="middle" x="391" y="1067">en</text>
+  <text class="t-topic" text-anchor="middle" x="391" y="1106">planning</text>
+
+  <text class="t-item" text-anchor="middle" x="1740" y="306">Overzicht</text>
+  <text class="t-item" text-anchor="middle" x="1864" y="488">Voorbeelden</text>
+  <text class="t-item" text-anchor="middle" x="1740" y="651">Skills</text>
+  <text class="t-item" text-anchor="middle" x="1851" y="886">Risico’s</text>
+  <text class="t-item" text-anchor="middle" x="1849" y="1061">Deadlines</text>
+  <text class="t-item" text-anchor="middle" x="1651" y="1121">Takenlijst</text>
+  <text class="t-item" text-anchor="middle" x="847" y="1092">Aanleiding</text>
+  <text class="t-item" text-anchor="middle" x="847" y="1131">en</text>
+  <text class="t-item" text-anchor="middle" x="847" y="1170">bronnen</text>
+  <text class="t-item" text-anchor="middle" x="1356" y="1147">Veranderingen</text>
+  <text class="t-item" text-anchor="middle" x="995" y="1294">Kosten</text>
+  <text class="t-item" text-anchor="middle" x="995" y="1333">en baten</text>
+  <text class="t-item" text-anchor="middle" x="1251" y="1313">Urenanalyse</text>
+  <text class="t-item" text-anchor="middle" x="607" y="1092">Risico’s</text>
+  <text class="t-item" text-anchor="middle" x="229" y="1257">Gedetailleerde</text>
+  <text class="t-item" text-anchor="middle" x="229" y="1297">planning</text>
+  <text class="t-item" text-anchor="middle" x="517" y="1257">Personen</text>
+  <text class="t-item" text-anchor="middle" x="517" y="1297">en taken</text>
+</svg>
+
+<main class="page" id="page-doelen" hidden>
+  <a class="back" href="#">Terug naar de mindmap</a>
+  <h1>Doelen</h1>
+  <p class="source">Doelen en KPI’s</p>
+
+  <div class="org">
+    <section class="org-node top" aria-labelledby="org-1">
+      <h2 id="org-1">Organisatiedoelstelling</h2>
+      <p>Bevorderen van duurzame ontwikkeling binnen en buiten de HAN door studenten, onderwijs en werkveld met elkaar te verbinden en studenten op te leiden tot toekomstbestendige professionals die maatschappelijke impact kunnen maken.</p>
+    </section>
+    <div class="org-line" aria-hidden="true"></div>
+    <section class="org-node" aria-labelledby="org-2">
+      <h2 id="org-2">Objective</h2>
+      <p>HAN Green Office maakt duurzaamheidsthema’s structureel beleefbaar en groeit van vier naar zes experiences van hoge kwaliteit per semester, door het ontwikkelproces herhaalbaar te maken in plaats van elke experience opnieuw vanaf nul op te bouwen.</p>
+    </section>
+    <div class="org-line" aria-hidden="true"></div>
+    <section class="org-node" aria-labelledby="org-3">
+      <h2 id="org-3">Projectdoelstelling</h2>
+      <p>Uiterlijk 10 januari 2027 is er een herbruikbaar template voor experiences ontwikkeld op basis van twee pilots en getoetst bij twee testexperiences en één externe gebruiker, waarmee een medewerker van Green Office zelfstandig en minimaal 33 procent efficiënter een experience van hoge kwaliteit kan opzetten.</p>
+    </section>
+    <div class="org-line" aria-hidden="true"></div>
+
+    <div class="org-children">
+      <section class="sub" aria-labelledby="sub-1">
+        <div class="sub-head"><span>Subdoel 1</span><h3 id="sub-1">Kwaliteit</h3></div>
+        <div class="sub-body">
+          <p>Een experience die met de template is opgezet, wordt door bezoekers net zo goed of beter gewaardeerd dan een experience zonder template.</p>
+          <ul>
+            <li><span>Bezoekerswaardering: minimaal 7,5 van 10</span></li>
+            <li><span>Themabegrip: minimaal 75 procent van de bezoekers begrijpt het thema beter</span></li>
+            <li><span>Gemeten bij beide testexperiences, de PR Stunt en de SDG-escape room, vergeleken met de twee pilots</span></li>
+          </ul>
+        </div>
+      </section>
+      <section class="sub" aria-labelledby="sub-2">
+        <div class="sub-head"><span>Subdoel 2</span><h3 id="sub-2">Efficiëntie</h3></div>
+        <div class="sub-body">
+          <p>Bij beide testexperiences kost het opzetten van een experience met de template minimaal 33 procent minder uren dan het gemiddelde van de twee pilots zonder template, waarmee HAN Green Office met dezelfde inzet van vier naar zes experiences per semester kan.</p>
+          <ul>
+            <li><span>De normen per fase worden vastgesteld na de nulmeting</span></li>
+          </ul>
+        </div>
+      </section>
+      <section class="sub" aria-labelledby="sub-3">
+        <div class="sub-head"><span>Subdoel 3</span><h3 id="sub-3">Zelfstandig bekwaam</h3></div>
+        <div class="sub-body">
+          <p>Een medewerker zonder voorkennis kan de template zelf gebruiken en vindt hem bruikbaar.</p>
+          <ul>
+            <li><span>Minimaal 90 procent van de stappen zonder inhoudelijke hulp van de projectleider</span></li>
+            <li><span>Bruikbaarheid minimaal 4 van 5</span></li>
+            <li><span>Eindmeting: de externe gebruiker test V3, de definitieve versie, in de week vóór en de week na de kerstvakantie</span></li>
+            <li><span>De externe gebruiker: <em class="open">nog niet gevonden</em></span></li>
+          </ul>
+        </div>
+      </section>
+    </div>
+
+    <section class="tested" aria-labelledby="tested">
+      <h2 id="tested">Waar het getoetst wordt</h2>
+      <div class="tested-row">
+        <div class="exp"><b>Pilot ASB</b><span>5 oktober 2026, zonder template</span></div>
+        <div class="exp"><b>Pilot Week tegen de Armoede</b><span>13 en 14 oktober 2026, zonder template</span></div>
+        <div class="exp test"><b>Test PR Stunt</b><span>1 en 3 december 2026, met template</span></div>
+        <div class="exp test"><b>Test SDG-escape room</b><span>2 tot en met 16 december 2026, met template</span></div>
+      </div>
+    </section>
+  </div>
+</main>
+
+<main class="page" id="page-kpis" hidden>
+  <a class="back" href="#">Terug naar de mindmap</a>
+  <h1>KPI’s</h1>
+  <p class="source">Doelen en KPI’s. De metingen staan in Excel én in dit dashboard.</p>
+
+  <div class="tbl-wrap">
+    <table class="kpi">
+      <thead><tr><th scope="col">KPI</th><th scope="col">Norm</th><th scope="col">Meetinstrument</th><th scope="col">Wanneer</th></tr></thead>
+      <tbody>
+        <tr class="group"><td colspan="4">Subdoel 1, Kwaliteit</td></tr>
+        <tr><td>Bezoekerswaardering, als cijfer van 1 tot 10</td><td>Minimaal 7,5</td><td>Korte reviews en gesprekjes met bezoekers, plus reacties van Green Office-medewerkers</td><td>PR Stunt en SDG-escape room</td></tr>
+        <tr><td>Themabegrip: aandeel bezoekers dat het thema beter begrijpt</td><td>Minimaal 75 procent</td><td>Eén vraag op het bezoekersformulier, direct na afloop</td><td>PR Stunt en SDG-escape room</td></tr>
+        <tr><td>Vergeten of te laat geregelde onderdelen</td><td>Minder dan bij de pilots</td><td><span class="open">Nulmeting nog vast te stellen</span></td><td>PR Stunt en SDG-escape room</td></tr>
+        <tr class="group"><td colspan="4">Subdoel 2, Efficiëntie</td></tr>
+        <tr><td>Totale tijdwinst</td><td>Minimaal 33 procent minder uren dan het gemiddelde van de twee pilots; de uitvoering (onderdeel 9) telt als vast</td><td>Urenregistratie per fase en per onderdeel van de template</td><td>PR Stunt en SDG-escape room</td></tr>
+        <tr><td>Tijdwinst conceptfase (onderdeel 1 t/m 3)</td><td><span class="open">Na de nulmeting</span></td><td>Urenregistratie</td><td>PR Stunt en SDG-escape room</td></tr>
+        <tr><td>Tijdwinst randvoorwaarden en promotie (onderdeel 4 en 5)</td><td><span class="open">Na de nulmeting</span></td><td>Urenregistratie</td><td>PR Stunt en SDG-escape room</td></tr>
+        <tr><td>Tijdwinst inrichting en materiaal (onderdeel 6 t/m 8)</td><td><span class="open">Na de nulmeting</span></td><td>Urenregistratie</td><td>PR Stunt en SDG-escape room</td></tr>
+        <tr class="group"><td colspan="4">Subdoel 3, Zelfstandig bekwaam</td></tr>
+        <tr><td>Zelfstandigheid: aandeel stappen zonder inhoudelijke hulp</td><td>Minimaal 90 procent</td><td>Meekijken en per stap van de template noteren of de gebruiker hem zelfstandig doorloopt of dat er inhoudelijke hulp nodig is. Percentage = zelfstandige stappen gedeeld door het totaal. Bij elke ingreep de reden noteren.</td><td>Tussenmeting bij de testteams; eindmeting met V3 bij de externe gebruiker, de week vóór en de week na de kerstvakantie</td></tr>
+        <tr><td>Bruikbaarheid, als score van 1 tot 5</td><td>Minimaal 4</td><td>Score door de gebruiker</td><td>Tussenmeting bij de testteams; eindmeting direct na de test met V3</td></tr>
+        <tr class="group"><td colspan="4">Proces-KPI’s</td></tr>
+        <tr><td>Templatedekking</td><td><span class="open">Nog niet bepaald</span></td><td>Hoeveel van de 11 onderdelen af en getest zijn</td><td><span class="open">Nog niet bepaald</span></td></tr>
+        <tr><td>Uren per fase bij de testteams</td><td>Vroeg signaal voor de tijdwinst</td><td>Urenregistratie</td><td><span class="open">Nog niet bepaald</span></td></tr>
+        <tr><td>Design Thinking-fasen op schema</td><td colspan="3"><span class="open">Volgt bij het bolletje Fasering</span></td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <h2>Afspraken bij het meten</h2>
+  <div class="box">
+    <ul class="notes">
+      <li>De template heeft 11 onderdelen. Fasen: conceptfase (1 t/m 3), randvoorwaarden en promotie (4 en 5), inrichting en materiaal (6 t/m 8).</li>
+      <li>De PR Stunt is binnen de template gemaakt, met V1. Onderdeel 1 t/m 3 is daar dus ook meetbaar.</li>
+      <li>De PR Stunt wordt opgezet door leden van het MT van Green Office: Sam, Senna, Veerle en Sara. De SDG-escape room wordt opgezet door Mano, Tom en Ari.</li>
+      <li>19 november: op die datum heeft de voorbereiding van de PR Stunt even lang geduurd als bij de pilots. Dat is een afspraak over gelijke tijdsdruk; de uren na 19 november tellen gewoon door.</li>
+      <li>De tussenmeting bij de testteams telt niet mee voor subdoel 3, omdat zij de template al kennen. Hij dient om onderweg bij te sturen. Moment: direct nadat een team klaar is met opzetten, vóór de uitvoering (het MT rond 19 november; Mano, Tom en Ari vóór 2 december).</li>
+      <li>Met V1 is het doel nog niet per se gehaald; dat komt bij V2 en/of V3.</li>
+      <li>Sam Janssen bevestigt de nulmeting schriftelijk: <span class="open">moet nog gebeuren</span>.</li>
+    </ul>
+  </div>
+</main>
+
+<main class="page" id="page-fasering" hidden>
+  <a class="back" href="#">Terug naar de mindmap</a>
+  <h1>Fasering</h1>
+  <p class="source">Fasering en planning. Het project volgt de vijf fasen van Design Thinking.</p>
+
+  <div class="dt" role="list" aria-label="De vijf fasen van Design Thinking">
+    <div class="dt-phase dt-1" role="listitem">
+      <div class="dt-arrow"><div><b>Empathize</b><span>16 september t/m 14 oktober</span></div></div>
+      <p class="dt-text">De twee pilots, voor alle voorkennis en inhoud van de template.</p>
+    </div>
+    <div class="dt-phase dt-2" role="listitem">
+      <div class="dt-arrow"><div><b>Define</b><span>12 t/m 18 oktober</span></div></div>
+      <p class="dt-text">De week waarin alle informatie wordt verzameld.</p>
+    </div>
+    <div class="dt-phase dt-3" role="listitem">
+      <div class="dt-arrow"><div><b>Ideate</b><span>19 oktober t/m 5 november</span></div></div>
+      <p class="dt-text">De template wordt vanaf nul opgebouwd.</p>
+    </div>
+    <div class="dt-phase dt-4" role="listitem">
+      <div class="dt-arrow"><div><b>Prototype</b><span>V1, V2 en V3</span></div></div>
+      <p class="dt-text">V1 (5 november), V2 (23 november) en V3 (rond 15 december).</p>
+    </div>
+    <div class="dt-phase dt-5" role="listitem">
+      <div class="dt-arrow"><div><b>Test</b><span>19 november t/m januari</span></div></div>
+      <p class="dt-text">De twee echte experiences, de tussenmetingen en de eindtest van V3 door de externe gebruiker.</p>
+    </div>
+  </div>
+
+  <h2 class="loop-title">Prototype en Test lopen door elkaar heen</h2>
+  <p>Na elke test wordt besloten wat er in de volgende versie verandert. Die terugkoppeling is een go-no go moment.</p>
+
+  <svg class="loop-svg" viewBox="0 0 1100 440" role="img" aria-labelledby="loop-t loop-d" xmlns="http://www.w3.org/2000/svg">
+    <title id="loop-t">De lus tussen Prototype en Test</title>
+    <desc id="loop-d">V1 op 5 november, test 1 op 19 november, V2 op 23 november, test 2 op 1 december, V3 rond 15 december, eindtest van V3 in de week vóór en na de kerstvakantie. Tussen elke test en de volgende versie ligt een go-no go moment.</desc>
+    <defs>
+      <marker id="arw" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" fill="#586BC2"/></marker>
+    </defs>
+    <text x="40" y="52" font-size="16" font-weight="600" letter-spacing="2" fill="#586BC2">PROTOTYPE</text>
+    <text x="40" y="242" font-size="16" font-weight="600" letter-spacing="2" fill="#586BC2">TEST</text>
+
+    <line x1="190" y1="152" x2="270" y2="258" stroke="#586BC2" stroke-width="2.5" marker-end="url(#arw)"/>
+    <line x1="350" y1="258" x2="430" y2="152" stroke="#586BC2" stroke-width="2.5" stroke-dasharray="8 7" marker-end="url(#arw)"/>
+    <text x="410" y="215" font-size="15" font-style="italic" fill="#586BC2">go-no go</text>
+    <line x1="510" y1="152" x2="590" y2="258" stroke="#586BC2" stroke-width="2.5" marker-end="url(#arw)"/>
+    <line x1="670" y1="258" x2="750" y2="152" stroke="#586BC2" stroke-width="2.5" stroke-dasharray="8 7" marker-end="url(#arw)"/>
+    <text x="730" y="215" font-size="15" font-style="italic" fill="#586BC2">go-no go</text>
+    <line x1="830" y1="152" x2="910" y2="258" stroke="#586BC2" stroke-width="2.5" marker-end="url(#arw)"/>
+
+    <g>
+      <rect x="65" y="70" width="170" height="80" rx="40" fill="#FFAA7A" stroke="#000" stroke-width="1.6"/>
+      <text x="150" y="105" text-anchor="middle" font-size="22" font-weight="600" fill="#000">V1</text>
+      <text x="150" y="131" text-anchor="middle" font-size="15" fill="#000">5 november</text>
+    </g>
+    <g>
+      <rect x="385" y="70" width="170" height="80" rx="40" fill="#FFAA7A" stroke="#000" stroke-width="1.6"/>
+      <text x="470" y="105" text-anchor="middle" font-size="22" font-weight="600" fill="#000">V2</text>
+      <text x="470" y="131" text-anchor="middle" font-size="15" fill="#000">23 november</text>
+    </g>
+    <g>
+      <rect x="705" y="70" width="170" height="80" rx="40" fill="#FFAA7A" stroke="#000" stroke-width="1.6"/>
+      <text x="790" y="105" text-anchor="middle" font-size="22" font-weight="600" fill="#000">V3</text>
+      <text x="790" y="131" text-anchor="middle" font-size="15" fill="#000">rond 15 december</text>
+    </g>
+    <g>
+      <rect x="215" y="260" width="190" height="90" rx="45" fill="#E40054" stroke="#000" stroke-width="1.6"/>
+      <text x="310" y="296" text-anchor="middle" font-size="19" font-weight="600" fill="#FFF">Test 1</text>
+      <text x="310" y="318" text-anchor="middle" font-size="14" fill="#FFF">19 november</text>
+      <text x="310" y="337" text-anchor="middle" font-size="14" fill="#FFF">MT, PR Stunt</text>
+    </g>
+    <g>
+      <rect x="535" y="260" width="190" height="90" rx="45" fill="#E40054" stroke="#000" stroke-width="1.6"/>
+      <text x="630" y="296" text-anchor="middle" font-size="19" font-weight="600" fill="#FFF">Test 2</text>
+      <text x="630" y="318" text-anchor="middle" font-size="14" fill="#FFF">1 december</text>
+      <text x="630" y="337" text-anchor="middle" font-size="14" fill="#FFF">Mano, Tom en Ari</text>
+    </g>
+    <g>
+      <rect x="855" y="260" width="210" height="90" rx="45" fill="#E40054" stroke="#000" stroke-width="1.6"/>
+      <text x="960" y="296" text-anchor="middle" font-size="19" font-weight="600" fill="#FFF">Eindtest V3</text>
+      <text x="960" y="318" text-anchor="middle" font-size="14" fill="#FFF">externe gebruiker</text>
+      <text x="960" y="337" text-anchor="middle" font-size="14" fill="#FFF">rond de kerstvakantie</text>
+    </g>
+    <text x="1065" y="382" text-anchor="end" font-size="15" fill="#000">Definitief antwoord; dossier 10 januari 2027</text>
+    <text x="550" y="420" text-anchor="middle" font-size="15" fill="#586BC2">In de Test-fase ook de uitvoering: PR Stunt op 1 en 3 december, SDG-escape room van 2 tot en met 16 december</text>
+  </svg>
+
+  <ol class="loop-list">
+    <li class="p"><b>V1</b>5 november</li>
+    <li class="t"><b>Test 1</b>19 november, het MT bij de PR Stunt</li>
+    <li class="g">go-no go: wat verandert in V2</li>
+    <li class="p"><b>V2</b>23 november</li>
+    <li class="t"><b>Test 2</b>1 december, Mano, Tom en Ari bij de SDG-escape room</li>
+    <li class="g">go-no go: wat verandert in V3</li>
+    <li class="p"><b>V3</b>Rond 15 december</li>
+    <li class="t"><b>Eindtest V3</b>De externe gebruiker, de week vóór en de week na de kerstvakantie</li>
+    <li class="g">Definitief antwoord; dossier 10 januari 2027</li>
+  </ol>
+</main>
+
+<main class="page" id="page-gonogo" hidden>
+  <a class="back" href="#">Terug naar de mindmap</a>
+  <h1>Go-no go momenten</h1>
+  <p class="source">Doelen en KPI’s</p>
+
+  <section class="rule-box" aria-labelledby="gonogo-rule">
+    <h2 id="gonogo-rule">Zo wordt er besloten</h2>
+    <p>Op elk moment legt Tijn de meting naast de norm en besluit hij samen met Sam Janssen, zijn bedrijfscoach: doorgaan of bijsturen.</p>
+    <p>Na de eerste en de tweede test betekent een no go: bijsturen in de volgende versie, met per punt wat er verandert en waarom. Bij de eindmeting betekent een no go: in het dossier eerlijk beschrijven welk subdoel niet is gehaald, waarom, en wat er nog nodig is.</p>
+    <p>Bij de eerste en de tweede test zijn het tussenmetingen. De normen zijn daar een signaal; ze tellen pas bij de eindmeting.</p>
+  </section>
+
+  <ol class="steps">
+    <li class="step">
+      <div class="step-nr" aria-hidden="true">1</div>
+      <div class="step-card">
+        <h3>Nulmeting</h3>
+        <p class="when">16 oktober; alle informatie binnen op 19 oktober</p>
+        <dl>
+          <dt>Waar naar gekeken wordt</dt><dd>De twee pilots zonder template</dd>
+          <dt>Uitkomst</dt><dd>Uitgevoerd. Het vastleggen loopt nog: de uren in de Excel en de cijfers van ASB.</dd>
+        </dl>
+        <span class="chip done">Uitgevoerd</span>
+      </div>
+    </li>
+    <li class="step">
+      <div class="step-nr" aria-hidden="true">2</div>
+      <div class="step-card">
+        <h3>V1 af</h3>
+        <p class="when">5 november</p>
+        <dl>
+          <dt>Waar naar gekeken wordt</dt><dd>V1 tegen de eisen</dd>
+          <dt>Uitkomst</dt><dd>Niet gehouden. Inhaalmoment met Fabian Berndsen op 17 november; alles wat niet voldoet gaat naar V2.</dd>
+        </dl>
+        <span class="chip missed">Niet gehouden</span>
+      </div>
+    </li>
+    <li class="step">
+      <div class="step-nr" aria-hidden="true">3</div>
+      <div class="step-card">
+        <h3>Na de eerste test</h3>
+        <p class="when">19 november</p>
+        <dl>
+          <dt>Waar naar gekeken wordt</dt><dd>Het MT heeft de PR Stunt opgezet met V1: de uren tot nu toe en de tussenmeting van zelfstandigheid en bruikbaarheid</dd>
+          <dt>Besluit leidt tot</dt><dd>Wat er verandert in V2. V2 is klaar op maandag 23 november.</dd>
+          <dt>Besluit</dt><dd><span class="open">volgt</span></dd>
+        </dl>
+        <span class="chip planned">Gepland</span>
+      </div>
+    </li>
+    <li class="step">
+      <div class="step-nr" aria-hidden="true">4</div>
+      <div class="step-card">
+        <h3>Na de tweede test</h3>
+        <p class="when">1 december</p>
+        <dl>
+          <dt>Waar naar gekeken wordt</dt><dd>Mano, Tom en Ari hebben de SDG-escape room opgezet met een mix van V1 en V2: de uren en de tussenmeting</dd>
+          <dt>Besluit leidt tot</dt><dd>Wat er verandert in V3. V3 is klaar rond 15 december.</dd>
+          <dt>Besluit</dt><dd><span class="open">volgt</span></dd>
+        </dl>
+        <span class="chip planned">Gepland</span>
+      </div>
+    </li>
+    <li class="step">
+      <div class="step-nr last" aria-hidden="true">5</div>
+      <div class="step-card">
+        <h3>Eindmeting</h3>
+        <p class="when">De week vóór en de week na de kerstvakantie</p>
+        <dl>
+          <dt>Waar naar gekeken wordt</dt><dd>De externe gebruiker test V3, de definitieve versie, plus de bezoekersresultaten van de PR Stunt (1 en 3 december) en de SDG-escape room (2 tot en met 16 december)</dd>
+          <dt>Besluit leidt tot</dt><dd>Een definitief antwoord: zijn de drie subdoelen gehaald? Het dossier wordt ingeleverd op 10 januari 2027.</dd>
+          <dt>Besluit</dt><dd><span class="open">volgt</span></dd>
+        </dl>
+        <span class="chip planned">Gepland</span>
+      </div>
+    </li>
+  </ol>
+</main>
+
+<main class="page" id="page-nulmetingen" hidden>
+  <a class="back" href="#">Terug naar de mindmap</a>
+  <h1>Nulmetingen</h1>
+  <p class="source">Doelen en KPI’s</p>
+
+  <h2>Pilot ASB</h2>
+  <div class="box">
+    <ul>
+      <li>Geleid door Nynke Verstand. Tijn was er nauw bij betrokken, kent ieder detail en heeft overzicht van alle uren.</li>
+      <li>Voorbereiding vanaf 16 september, uitvoering op 5 oktober: een doorlooptijd van 19 dagen.</li>
+      <li>Kwaliteit is op papier gemeten. Cijfers: <span class="open">volgen</span>.</li>
+      <li>Themabegrip is gevraagd. Uitkomst: <span class="open">volgt</span>.</li>
+    </ul>
+  </div>
+
+  <h2>Pilot Week tegen de Armoede</h2>
+  <div class="box">
+    <ul>
+      <li>Volledig geleid door Tijn. Uitvoering op 13 en 14 oktober.</li>
+      <li>Kwaliteit is niet op papier gemeten; er zijn alleen mondelinge reacties.</li>
+      <li>Themabegrip is gevraagd. Uitkomst: <span class="open">volgt</span>.</li>
+    </ul>
+  </div>
+
+  <h2>Hoe de uren tot stand komen</h2>
+  <div class="box">
+    <ul>
+      <li>De uren zijn bijgehouden, maar niet expliciet per fase. De verdeling per fase is daardoor deels een schatting.</li>
+      <li>Ook bij de pilots wordt bijgehouden hoe vaak het team bij de projectleider moest navragen. Bij de pilots was er nog geen template, dus dit is een aantal vragen en geen percentage van de stappen. Aantallen: <span class="open">volgen</span>.</li>
+      <li>Sam Janssen bevestigt de nulmeting schriftelijk: <span class="open">moet nog gebeuren</span>.</li>
+    </ul>
+  </div>
+
+  <h2>Urenregistratie</h2>
+  <p class="source" id="nulmetingen-source">Rechtstreeks uit Excel.</p>
+  <div class="sheet-wrap" id="nulmetingen-sheet"><p>Excel wordt geladen…</p></div>
+</main>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+<script src="js/xlsx-view.js?v=2"></script>
+<script>
+  // The Excel file stays the source: the dashboard reads it as it is saved.
+  const URENREGISTRATIE = 'data/Urenregistratie_experiences_Tijn_v2_1.xlsx';
+  const pages = {
+    doelen: document.getElementById('page-doelen'),
+    kpis: document.getElementById('page-kpis'),
+    gonogo: document.getElementById('page-gonogo'),
+    fasering: document.getElementById('page-fasering'),
+    nulmetingen: document.getElementById('page-nulmetingen')
+  };
+  let loaded = false;
+
+  async function loadNulmetingen() {
+    const target = document.getElementById('nulmetingen-sheet');
+    const file = decodeURIComponent(URENREGISTRATIE.split('/').pop());
+    try {
+      const info = await XlsxView.render(target, URENREGISTRATIE);
+      const when = info.modified ? info.modified.toLocaleString('nl-NL', { day: 'numeric', month: 'long', year: 'numeric', hour: '2-digit', minute: '2-digit' }) : 'onbekend';
+      document.getElementById('nulmetingen-source').textContent = 'Rechtstreeks uit Excel: ' + file + ', laatst opgeslagen ' + when + '.';
+      loaded = true;
+    } catch (e) {
+      target.innerHTML = '<p class="error">Het Excel-bestand ' + file + ' kon niet worden geladen. Controleer of het in de map H-Cluster Tijn - HGO staat.</p>';
+    }
+  }
+
+  function route() {
+    const id = location.hash.replace('#', '');
+    const page = pages[id];
+    document.getElementById('map').toggleAttribute('hidden', !!page);
+    Object.values(pages).forEach(p => { p.hidden = p !== page; });
+    if (id === 'nulmetingen' && !loaded) loadNulmetingen();
+    window.scrollTo(0, 0);
+  }
+  window.addEventListener('hashchange', route);
+  route();
+</script>
+</body>
+</html>
